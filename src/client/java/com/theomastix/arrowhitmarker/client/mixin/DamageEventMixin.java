@@ -10,6 +10,7 @@ import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -20,9 +21,12 @@ public class DamageEventMixin {
     // block the vanilla player-hit ding so our own player settings apply
     @Inject(method = "handleGameEvent", at = @At("HEAD"), cancellable = true)
     private void onGameEvent(ClientboundGameEventPacket packet, CallbackInfo ci) {
-        if (packet.getEvent() == ClientboundGameEventPacket.PLAY_ARROW_HIT_SOUND) {
-            ci.cancel();
-        }
+        if (packet.getEvent() != ClientboundGameEventPacket.PLAY_ARROW_HIT_SOUND) return;
+        // wait for the main thread
+        if (!Minecraft.getInstance().isSameThread()) return;
+
+        ci.cancel();
+        CrystalTracker.onPlayerHitSound();
     }
 
     @Inject(method = "handleAddEntity", at = @At("TAIL"))
@@ -66,6 +70,9 @@ public class DamageEventMixin {
 
         if (mine && kind != null && packet.entityId() != player.getId()) {
             CrystalTracker.markHandled(packet.sourceDirectId());
+            if (arrow && level.getEntity(packet.entityId()) instanceof Player) {
+                CrystalTracker.playerDamageSeen();
+            }
             CrystalTracker.hitEntity(level.getEntity(packet.entityId()), packet.entityId(), kind);
         }
     }

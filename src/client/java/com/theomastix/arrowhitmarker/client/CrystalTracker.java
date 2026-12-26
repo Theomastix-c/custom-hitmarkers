@@ -16,17 +16,17 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.Map;
 
 // Blocks and crystals send no damage event, so hits are matched against our projectile's flight path.
 public class CrystalTracker {
     private record Shot(int id, Vec3 position, Vec3 velocity, HitmarkerConfig.Style style, int tick,
                         boolean burning, double gravity) {}
 
-    private static final Map<Integer, Shot> SHOTS = new LinkedHashMap<>();
+    private static final LinkedHashMap<Integer, Shot> SHOTS = new LinkedHashMap<>();
     private static final int MEMORY_TICKS = 200;
     private static final int SLACK_TICKS = 10;
     private static ClientLevel lastLevel;
+    private static long playerDamageTime = 0;
     private static final LinkedHashSet<Integer> HANDLED = new LinkedHashSet<>();
     private static int tick = 0;
 
@@ -100,7 +100,7 @@ public class CrystalTracker {
         Vec3 from = shot.position().subtract(shot.velocity());
         Vec3 to = shot.position().add(shot.velocity().scale(2));
         var nearby = level.getEntitiesOfClass(LivingEntity.class, new AABB(from, to).inflate(1),
-                e -> e != player && !(e instanceof ArmorStand));
+                e -> !(e instanceof Player) && !(e instanceof ArmorStand));
         for (LivingEntity entity : nearby) {
             var box = entity.getBoundingBox().inflate(0.5);
             if (box.contains(from) || box.clip(from, to).isPresent()) {
@@ -108,6 +108,61 @@ public class CrystalTracker {
                 hitEntity(entity, entity.getId(), kind);
                 return;
             }
+        }
+    }
+
+    public static void playerDamageSeen() {
+        playerDamageTime = System.currentTimeMillis();
+    }
+
+    // The server dings for every arrow that hurts a player, even without a damage event
+    public static void onPlayerHitSound() {
+        if (System.currentTimeMillis() - playerDamageTime < 250) {
+            playerDamageTime = 0; // that damage event already showed the marker
+            return;
+        }
+
+        var level = Minecraft.getInstance().level;
+        var player = Minecraft.getInstance().player;
+        if (level == null || player == null) return;
+
+        // newest arrow first; prefer one whose path passes a player
+        String kind = "bow";
+        int arrowId = -1;
+        Player victim = null;
+        for (Shot shot : SHOTS.sequencedValues().reversed()) {
+            String shotKind = ShotTracker.kind(shot.id());
+            if (!"bow".equals(shotKind) && !"crossbow".equals(shotKind)) continue;
+            if (HANDLED.contains(shot.id()) || tick - shot.tick() > MEMORY_TICKS) continue;
+
+            Vec3 from = shot.position().subtract(shot.velocity());
+            Vec3 to = shot.position().add(shot.velocity().scale(2));
+            Player near = null;
+            for (Player other : level.players()) {
+                var box = other.getBoundingBox().inflate(0.5);
+                if (other != player && (box.contains(from) || box.clip(from, to).isPresent())) {
+                    near = other;
+                    break;
+                }
+            }
+
+            if (arrowId == -1 || near != null) {
+                arrowId = shot.id();
+                kind = shotKind;
+                victim = near;
+            }
+            if (near != null) break;
+        }
+        if (arrowId != -1) markHandled(arrowId);
+
+        if (victim != null) {
+            hitEntity(victim, victim.getId(), kind);
+            return;
+        }
+        var config = HitmarkerConfig.get();
+        var style = ShotTracker.styleFor(config, kind);
+        if (config.player.enabled && style.enabled) {
+            HitmarkerHud.trigger(style.with(config.player), true, "Hit player");
         }
     }
 
