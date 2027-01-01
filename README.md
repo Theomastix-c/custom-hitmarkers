@@ -15,6 +15,12 @@ Customizable hitmarkers and hit sounds for your projectiles. A client-side Fabri
 
 Snowball, ice ball, end crystal, target block, TNT, bell, kill marker and captions are off by default.
 
+## Languages
+
+The mod is available in multiple languages and follows your game language, falling back to English if yours isn't included.
+
+Translations were made with AI and may contain mistakes. Corrections and new languages are welcome through the Issues page or a pull request.
+
 ## Installation
 
 1. Install [Fabric Loader](https://fabricmc.net/use/) for Minecraft 26.4.1.
