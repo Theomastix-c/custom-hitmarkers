@@ -1,6 +1,7 @@
 package com.theomastix.arrowhitmarker.client;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.LivingEntity;
 
 import java.util.HashMap;
@@ -24,6 +25,10 @@ public class KillTracker {
         WATCHED.put(entityId, new Watch(hitStyle, name));
     }
 
+    private static String tr(String key, Object... args) {
+        return Component.translatable(key, args).getString();
+    }
+
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             var level = client.level;
@@ -40,13 +45,13 @@ public class KillTracker {
 
                 if (level.getEntity(entry.getKey()) instanceof LivingEntity target
                         && target.isDeadOrDying()) {
-                    HitmarkerHud.trigger(HitmarkerConfig.get().kill, true, "Killed " + watch.name);
+                    HitmarkerHud.trigger(HitmarkerConfig.get().kill, true, tr("arrowhitmarker.caption.kill", watch.name));
                     iterator.remove();
                     continue;
                 }
 
                 // still alive after 2 ticks: show the normal hit
-                if (watch.ticks == 2) HitmarkerHud.trigger(watch.hitStyle, true, "Hit " + watch.name);
+                if (watch.ticks == 2) HitmarkerHud.trigger(watch.hitStyle, true, tr("arrowhitmarker.caption.hit", watch.name));
                 if (watch.ticks >= 10) iterator.remove();
             }
         });

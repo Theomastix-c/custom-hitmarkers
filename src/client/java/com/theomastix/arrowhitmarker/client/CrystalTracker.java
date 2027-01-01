@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -29,6 +30,10 @@ public class CrystalTracker {
     private static long playerDamageTime = 0;
     private static final LinkedHashSet<Integer> HANDLED = new LinkedHashSet<>();
     private static int tick = 0;
+
+    private static String tr(String key, Object... args) {
+        return Component.translatable(key, args).getString();
+    }
 
     public static void register() {
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -74,11 +79,11 @@ public class CrystalTracker {
         var style = ShotTracker.styleFor(config, kind);
         if (!target.enabled || !style.enabled) return;
 
-        String name = entity == null ? "target" : entity.getName().getString();
+        String name = entity == null ? tr("arrowhitmarker.caption.target") : entity.getName().getString();
         if (config.killEnabled) {
             KillTracker.watch(entityId, style.with(target), name);
         } else {
-            HitmarkerHud.trigger(style.with(target), true, "Hit " + name);
+            HitmarkerHud.trigger(style.with(target), true, tr("arrowhitmarker.caption.hit", name));
         }
     }
 
@@ -162,22 +167,22 @@ public class CrystalTracker {
         var config = HitmarkerConfig.get();
         var style = ShotTracker.styleFor(config, kind);
         if (config.player.enabled && style.enabled) {
-            HitmarkerHud.trigger(style.with(config.player), true, "Hit player");
+            HitmarkerHud.trigger(style.with(config.player), true, tr("arrowhitmarker.caption.hit_player"));
         }
     }
 
     public static void onTargetBlock(BlockPos pos, int power) {
         var config = HitmarkerConfig.get();
         var target = power == 15 && config.bullseye.enabled ? config.bullseye : config.targetBlock;
-        onBlockHit(pos, target, false, power == 15 ? "Bullseye!" : "Target Hit");
+        onBlockHit(pos, target, false, tr(power == 15 ? "arrowhitmarker.caption.bullseye" : "arrowhitmarker.caption.target_block"));
     }
 
     public static void onTnt(BlockPos pos) {
-        onBlockHit(pos, HitmarkerConfig.get().tnt, true, "TNT Lit!");
+        onBlockHit(pos, HitmarkerConfig.get().tnt, true, tr("arrowhitmarker.caption.tnt"));
     }
 
     public static void onBell(BlockPos pos) {
-        onBlockHit(pos, HitmarkerConfig.get().bell, false, "Bell Rung!");
+        onBlockHit(pos, HitmarkerConfig.get().bell, false, tr("arrowhitmarker.caption.bell"));
     }
 
     private static void onBlockHit(BlockPos pos, HitmarkerConfig.Extra target, boolean needsFire,
@@ -225,7 +230,7 @@ public class CrystalTracker {
 
         for (Shot shot : SHOTS.values()) {
             if (reaches(level, shot, crystal)) {
-                HitmarkerHud.trigger(config.crystal.apply(shot.style()), true, "Crystal Popped!");
+                HitmarkerHud.trigger(config.crystal.apply(shot.style()), true, tr("arrowhitmarker.caption.crystal"));
                 return;
             }
         }

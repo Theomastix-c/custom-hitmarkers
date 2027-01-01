@@ -18,24 +18,28 @@ import java.util.function.IntConsumer;
 import java.util.function.IntFunction;
 
 public class HitmarkerConfigScreen extends Screen {
-    private static final String[] TABS = {"Bow", "Crossbow", "Trident", "Kill", "Extras", "General"};
+
+    private static final String[] TABS = {"item.minecraft.bow", "item.minecraft.crossbow",
+            "item.minecraft.trident", "arrowhitmarker.tab.kill", "arrowhitmarker.tab.extras",
+            "arrowhitmarker.tab.general"};
     private static final int[] TAB_WIDTHS = {40, 62, 52, 40, 48, 52};
-    private static final String[] EXTRAS = {"End Crystal", "Target Block", "Bullseye", "TNT", "Bell"};
+    private static final String[] EXTRAS = {"entity.minecraft.end_crystal", "arrowhitmarker.extra.target_block",
+            "arrowhitmarker.extra.bullseye", "block.minecraft.tnt", "block.minecraft.bell"};
     private static final String[] EXTRA_HELP = {
-            "Show a hitmarker when you hit end crystals",
-            "Show a hitmarker when you hit target blocks",
-            "Show a hitmarker for a full 15 signal on a target block",
-            "Show a hitmarker when your flaming projectile lights TNT",
-            "Show a hitmarker when your shot rings a bell"
+            "arrowhitmarker.help.end_crystal",
+            "arrowhitmarker.help.target_block",
+            "arrowhitmarker.help.bullseye",
+            "arrowhitmarker.help.tnt",
+            "arrowhitmarker.help.bell"
     };
 
-    private static final String[] THROWABLES = {"Snowball", "Ice Ball"};
+    private static final String[] THROWABLES = {"item.minecraft.snowball", "item.minecraft.ice_ball"};
     private static final int KILL = 3;
     private static final int EXTRA_TAB = 4;
     private static final int GENERAL = 5;
     private static final String[] COLORS = {"#FFFFFF", "#FF0000", "#FFD700", "#00FFFF", "#00FF00", "#FF55FF", "#AA00FF"};
-    private static final String[] COLOR_NAMES = {"White", "Red", "Gold", "Aqua", "Green", "Pink", "Purple"};
-    private static final String[] SIZES = {"Small", "Medium", "Large"};
+    private static final String[] COLOR_NAMES = {"white", "red", "gold", "aqua", "green", "pink", "purple"};
+    private static final String[] SIZES = {"small", "medium", "large"};
     private static final int[][] SIZE_VALUES = {{3, 3}, {4, 5}, {6, 8}}; // gap, length
 
     private final Screen parent;
@@ -59,8 +63,12 @@ public class HitmarkerConfigScreen extends Screen {
     };
 
     public HitmarkerConfigScreen(Screen parent) {
-        super(Component.literal("Custom Hitmarkers Settings"));
+        super(Component.translatable("arrowhitmarker.title"));
         this.parent = parent;
+    }
+
+    private static String tr(String key, Object... args) {
+        return Component.translatable(key, args).getString();
     }
 
     private static HitmarkerConfig.Style styleOf(HitmarkerConfig config, int tab) {
@@ -83,7 +91,7 @@ public class HitmarkerConfigScreen extends Screen {
     }
 
     private static String editName(int index) {
-        return index < EXTRAS.length ? EXTRAS[index] : THROWABLES[index - EXTRAS.length];
+        return tr(index < EXTRAS.length ? EXTRAS[index] : THROWABLES[index - EXTRAS.length]);
     }
 
     private static HitmarkerConfig.Style editStyle(HitmarkerConfig config, int index) {
@@ -104,7 +112,7 @@ public class HitmarkerConfigScreen extends Screen {
             int index = i;
 
             if (i == KILL) tabX += 10;
-            Button button = button(TABS[i], tabX, 4, TAB_WIDTHS[i], () -> tab = index);
+            Button button = button(tr(TABS[i]), tabX, 4, TAB_WIDTHS[i], () -> tab = index);
             button.active = i != tab;
             tabX += TAB_WIDTHS[i];
         }
@@ -122,14 +130,14 @@ public class HitmarkerConfigScreen extends Screen {
             }
         } else {
             if (tab == KILL) {
-                toggle("Kill Marker", "When on, a kill shows this marker and sound instead of the normal hit",
+                toggle(tr("arrowhitmarker.kill_marker"), tr("arrowhitmarker.help.kill_marker"),
                         config.killEnabled,
                         () -> config.killEnabled = !config.killEnabled,
                         () -> config.killEnabled = false);
             } else {
                 var weapon = styleOf(config, tab);
-                toggle(TABS[tab] + " Hitmarker",
-                        "When on, " + TABS[tab].toLowerCase() + " hits show this marker and sound",
+                toggle(tr("arrowhitmarker.hitmarker_title", tr(TABS[tab])),
+                        tr("arrowhitmarker.help.weapon", tr(TABS[tab]).toLowerCase()),
                         weapon.enabled,
                         () -> weapon.enabled = !weapon.enabled,
                         () -> weapon.enabled = true);
@@ -141,30 +149,31 @@ public class HitmarkerConfigScreen extends Screen {
         }
 
         int bottom = height - 24;
-        button("Cancel", width / 2 - 155, bottom, 153, () -> {
+        button(tr("gui.cancel"), width / 2 - 155, bottom, 153, () -> {
             HitmarkerConfig.restore(before);
             onClose();
         });
-        button("Apply Changes", width / 2 + 2, bottom, 153, this::onClose);
+        button(tr("arrowhitmarker.apply"), width / 2 + 2, bottom, 153, this::onClose);
     }
 
     private void throwableRow(int index, HitmarkerConfig.Style current, Runnable reset) {
         String name = editName(index);
-        Button edit = button("Edit...", width / 2 + 82, rowY, 48, () -> editing = index);
+        Button edit = button(tr("arrowhitmarker.edit"), width / 2 + 82, rowY, 48, () -> editing = index);
         edit.active = current.enabled;
 
-        row(name, "When on, " + name.toLowerCase() + " hits show a marker and sound",
-                button(current.enabled ? "§aOn" : "§cOff", width / 2 - 20, rowY, 100,
+        row(name, tr("arrowhitmarker.help.throwable", name.toLowerCase()),
+                button(tr(current.enabled ? "arrowhitmarker.on" : "arrowhitmarker.off"), width / 2 - 20, rowY, 100,
                         () -> current.enabled = !current.enabled),
                 reset);
     }
 
     private void extraRow(int index, HitmarkerConfig.Extra current, HitmarkerConfig.Extra fallback) {
-        String mode = !current.enabled ? "§cOff" : current.custom ? "Custom" : "Weapon";
-        Button edit = button("Edit...", width / 2 + 82, rowY, 48, () -> editing = index);
+        String mode = tr(!current.enabled ? "arrowhitmarker.off"
+                : current.custom ? "arrowhitmarker.custom" : "arrowhitmarker.weapon");
+        Button edit = button(tr("arrowhitmarker.edit"), width / 2 + 82, rowY, 48, () -> editing = index);
         edit.active = current.enabled && current.custom;
 
-        row(EXTRAS[index], EXTRA_HELP[index],
+        row(tr(EXTRAS[index]), tr(EXTRA_HELP[index]),
                 button(mode, width / 2 - 20, rowY, 100, () -> {
                     if (!current.enabled) {
                         current.enabled = true;
@@ -183,9 +192,9 @@ public class HitmarkerConfigScreen extends Screen {
     }
 
     private void editPage() {
-        button("< Back", width / 2 - 155, 4, 60, () -> editing = -1);
+        button("< " + tr("gui.back"), width / 2 - 155, 4, 60, () -> editing = -1);
 
-        String title = editName(editing) + " Hitmarker";
+        String title = tr("arrowhitmarker.hitmarker_title", editName(editing));
         int w = font.width(title);
         addRenderableWidget(new StringWidget(width / 2 - w / 2, 4, w, 20,
                 Component.literal(title), font));
@@ -194,20 +203,20 @@ public class HitmarkerConfigScreen extends Screen {
         styleRows(editStyle(HitmarkerConfig.get(), editing),
                 editStyle(new HitmarkerConfig(), editing));
 
-        button("Done", width / 2 - 100, height - 24, 200, () -> editing = -1);
+        button(tr("gui.done"), width / 2 - 100, height - 24, 200, () -> editing = -1);
     }
 
     private void styleRows(HitmarkerConfig.Style style, HitmarkerConfig.Style fallback) {
         int x = width / 2 - 20;
 
-        row("Design", null,
-                cycle(style.design, x, 150,
+        row(tr("arrowhitmarker.design"), null,
+                cycle(tr("arrowhitmarker.design." + style.design), x, 150,
                         () -> style.design = next(HitmarkerHud.DESIGNS, style.design)),
                 () -> style.design = fallback.design);
 
         int size = sizeIndex(style);
-        row("Size", null,
-                cycle(size < 0 ? "Custom" : SIZES[size], x, 150, () -> {
+        row(tr("arrowhitmarker.size"), null,
+                cycle(tr(size < 0 ? "arrowhitmarker.custom" : "arrowhitmarker.size." + SIZES[size]), x, 150, () -> {
                     int[] values = SIZE_VALUES[(size + 1) % SIZES.length];
                     style.gap = values[0];
                     style.length = values[1];
@@ -218,20 +227,20 @@ public class HitmarkerConfigScreen extends Screen {
                 });
 
         int color = Arrays.asList(COLORS).indexOf(style.color);
-        row("Color", null,
-                cycle(color < 0 ? "Custom" : COLOR_NAMES[color], x, 150,
+        row(tr("arrowhitmarker.color"), null,
+                cycle(tr(color < 0 ? "arrowhitmarker.custom" : "arrowhitmarker.color." + COLOR_NAMES[color]), x, 150,
                         () -> style.color = next(COLORS, style.color)),
                 () -> style.color = fallback.color);
 
         button("♪", x + 130, rowY, 20, () -> HitmarkerHud.playSound(style)).active = !locked;
-        row("Sound", null,
-                cycle(style.sound ? style.soundType : "off", x, 128, () -> nextSound(style)),
+        row(tr("arrowhitmarker.sound"), null,
+                cycle(tr("arrowhitmarker.sound." + (style.sound ? style.soundType : "off")), x, 128, () -> nextSound(style)),
                 () -> {
                     style.sound = fallback.sound;
                     style.soundType = fallback.soundType;
                 });
 
-        row("Volume", null,
+        row(tr("arrowhitmarker.volume"), null,
                 addRenderableWidget(new Slider(x, rowY, 0, 20,
                         Math.round(style.volume * 20),
                         v -> v * 5 + "%",
@@ -243,7 +252,7 @@ public class HitmarkerConfigScreen extends Screen {
                 });
 
         // pitch is handled in tenths: 5 to 20 means 0.5 to 2.0
-        row("Pitch", null,
+        row(tr("arrowhitmarker.pitch"), null,
                 addRenderableWidget(new Slider(x, rowY, 5, 20,
                         Math.round(style.pitch * 10),
                         v -> v / 10 + "." + v % 10,
@@ -261,30 +270,30 @@ public class HitmarkerConfigScreen extends Screen {
 
     private void generalRows() {
         var config = HitmarkerConfig.get();
-        toggle("Mobs", "Show hitmarkers when you hit mobs", config.mob.enabled,
+        toggle(tr("arrowhitmarker.mobs"), tr("arrowhitmarker.help.mobs"), config.mob.enabled,
                 () -> config.mob.enabled = !config.mob.enabled,
                 () -> config.mob.enabled = true);
-        toggle("Players", "Show hitmarkers when you hit players", config.player.enabled,
+        toggle(tr("arrowhitmarker.players"), tr("arrowhitmarker.help.players"), config.player.enabled,
                 () -> config.player.enabled = !config.player.enabled,
                 () -> config.player.enabled = true);
-        toggle("Captions", "Show words on screen saying what you hit", config.captions,
+        toggle(tr("arrowhitmarker.captions"), tr("arrowhitmarker.help.captions"), config.captions,
                 () -> config.captions = !config.captions,
                 () -> config.captions = false);
         locked = !config.captions;
-        row("Caption Position", "Where the caption appears on your screen",
+        row(tr("arrowhitmarker.caption_position"), tr("arrowhitmarker.help.caption_position"),
                 button(positionName(config.captionPosition), width / 2 - 20, rowY, 150,
                         () -> config.captionPosition =
                                 next(HitmarkerHud.CAPTION_POSITIONS, config.captionPosition)),
                 () -> config.captionPosition = "middle");
         locked = false;
         // set apart from the other rows; Cancel still undoes it
-        button("§cReset All Settings", width / 2 - 75, rowY + 30, 150, HitmarkerConfig::reset)
-                .setTooltip(Tooltip.create(Component.literal(
-                        "WARNING: this resets every setting on every tab")));
+        button(tr("arrowhitmarker.reset_all"), width / 2 - 75, rowY + 30, 150, HitmarkerConfig::reset)
+                .setTooltip(Tooltip.create(Component.translatable(
+                        "arrowhitmarker.help.reset_all")));
     }
 
     private void toggle(String name, String help, boolean on, Runnable flip, Runnable reset) {
-        Component text = Component.literal(on ? "§aOn" : "§cOff");
+        Component text = Component.translatable(on ? "arrowhitmarker.on" : "arrowhitmarker.off");
         row(name, help, addRenderableWidget(Button.builder(text, _ -> {
             flip.run();
             rebuildWidgets();
@@ -390,15 +399,9 @@ public class HitmarkerConfigScreen extends Screen {
         return -1;
     }
 
-    // "top-left" is shown as "Top Left"
     private static String positionName(String position) {
-        return switch (String.valueOf(position)) {
-            case "top-left" -> "Top Left";
-            case "top-right" -> "Top Right";
-            case "bottom-left" -> "Bottom Left";
-            case "bottom-right" -> "Bottom Right";
-            default -> "Middle";
-        };
+        boolean known = Arrays.asList(HitmarkerHud.CAPTION_POSITIONS).contains(position);
+        return tr("arrowhitmarker.position." + (known ? position : "middle"));
     }
 
     private static String next(String[] options, String current) {

@@ -42,7 +42,7 @@ public class HitmarkerCommands {
                         style.get().enabled = value.equals("on");
                         save();
                         ctx.getSource().sendFeedback(
-                                Component.literal("Hitmarker " + name + ": " + value));
+                                Component.translatable("arrowhitmarker.command.set", name, value));
                         return 1;
                     }));
                 }
@@ -74,7 +74,7 @@ public class HitmarkerCommands {
                 kill.then(ClientCommands.literal(value).executes(ctx -> {
                     HitmarkerConfig.get().killEnabled = value.equals("on");
                     save();
-                    ctx.getSource().sendFeedback(Component.literal("Kill marker: " + value));
+                    ctx.getSource().sendFeedback(Component.translatable("arrowhitmarker.command.kill", value));
                     return 1;
                 }));
             }
@@ -128,14 +128,14 @@ public class HitmarkerCommands {
                                     save();
                                     HitmarkerHud.playSound(style.get());
                                     ctx.getSource().sendFeedback(
-                                            Component.literal("Hitmarker volume: " + percent + "%"));
+                                            Component.translatable("arrowhitmarker.command.volume", percent));
                                     return 1;
                                 }))
                         .then(ClientCommands.literal("reset").executes(ctx -> {
                             style.get().volume = defaults(name).volume;
                             save();
                             HitmarkerHud.playSound(style.get());
-                            ctx.getSource().sendFeedback(Component.literal("Hitmarker volume reset"));
+                            ctx.getSource().sendFeedback(Component.translatable("arrowhitmarker.command.volume_reset"));
                             return 1;
                         })))
                 .then(ClientCommands.literal("pitch")
@@ -146,14 +146,14 @@ public class HitmarkerCommands {
                                     save();
                                     HitmarkerHud.playSound(style.get());
                                     ctx.getSource().sendFeedback(
-                                            Component.literal("Hitmarker pitch: " + pitch));
+                                            Component.translatable("arrowhitmarker.command.pitch", String.valueOf(pitch)));
                                     return 1;
                                 }))
                         .then(ClientCommands.literal("reset").executes(ctx -> {
                             style.get().pitch = defaults(name).pitch;
                             save();
                             HitmarkerHud.playSound(style.get());
-                            ctx.getSource().sendFeedback(Component.literal("Hitmarker pitch reset"));
+                            ctx.getSource().sendFeedback(Component.translatable("arrowhitmarker.command.pitch_reset"));
                             return 1;
                         })));
     }
@@ -170,7 +170,7 @@ public class HitmarkerCommands {
             node.then(ClientCommands.literal(value).executes(ctx -> {
                 apply.accept(value);
                 save();
-                ctx.getSource().sendFeedback(Component.literal("Hitmarker " + name + ": " + value));
+                ctx.getSource().sendFeedback(Component.translatable("arrowhitmarker.command.set", name, value));
                 return 1;
             }));
         }
